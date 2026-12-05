@@ -4,7 +4,7 @@ import ua.store.util.StoreUtils;
 
 import java.util.Objects;
 
-public class Product {
+public class Product implements Comparable<Product> {
 
     private final String sku;
     private final String title;
@@ -34,6 +34,11 @@ public class Product {
 
     public final void setPrice(double price) {
         this.price = StoreUtils.requirePositive(price, "Product price");
+    }
+
+    @Override
+    public int compareTo(Product other) {
+        return this.sku.compareTo(other.sku);
     }
 
     @Override
