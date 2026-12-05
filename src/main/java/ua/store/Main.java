@@ -1,106 +1,97 @@
 package ua.store;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ua.store.exception.DuplicateIdentityException;
-import ua.store.io.ProductLoader;
-import ua.store.model.Customer;
+import ua.store.config.AppConfig;
+import ua.store.io.DataLoader;
+import ua.store.io.FileStorage;
+import ua.store.io.LoadResult;
 import ua.store.model.Order;
-import ua.store.model.OrderStatus;
 import ua.store.model.Product;
 import ua.store.repository.OrderRepository;
 import ua.store.repository.ProductRepository;
-import ua.store.repository.SortOrder;
-import ua.store.util.StoreUtils;
 
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.stream.Stream;
 
 public class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
-        System.out.println("=== 1. Наповнення доменних репозиторіїв ===");
-        ProductRepository productRepo = new ProductRepository();
-        for (Product product : ProductLoader.load("data/products.csv")) {
-            try {
-                productRepo.add(product);
-            } catch (DuplicateIdentityException ignored) {
-            }
-        }
-        productRepo.addIfAbsent(Product.of("PROD-107", "Клавіатура Keychron", 3200.00));
-        productRepo.addIfAbsent(Product.of("PROD-108", "Мишка ігрова", 1250.50));
-
-        Customer ivan = new Customer("ivan@mail.com", "Іван Гладчук", "+380501234567");
-        Customer olena = new Customer("olena@mail.com", "Олена Коваль", "+380631234567");
-
-        OrderRepository orderRepo = new OrderRepository();
-        LocalDate today = LocalDate.now();
-        orderRepo.add(new Order("ORD-1002", olena, today.minusDays(2), OrderStatus.PAID, 4500.00));
-        orderRepo.add(new Order("ORD-1001", ivan, today.minusDays(1), OrderStatus.NEW, 32999.99));
-        orderRepo.add(new Order("ORD-1003", ivan, today, OrderStatus.PAID, 1890.00));
-        orderRepo.add(new Order("ORD-1004", olena, today, OrderStatus.DELIVERED, 1250.50));
-
-        System.out.println("\n=== 2. Природне і доменне сортування ===");
-        List<Product> naturalProducts = new ArrayList<>(productRepo.findAll());
-        Collections.sort(naturalProducts);
-        System.out.println("Природний порядок Product (SKU): " + naturalProducts.stream().map(Product::getSku).toList());
-        System.out.println("За ціною зростанням: " + productRepo.sortByPriceAsc());
-        System.out.println("Багаторівневе (ціна спаданням, назва): " + productRepo.sortByPriceDescThenTitle());
-        System.out.println("Замовлення (сума спаданням, дата): " + orderRepo.sortByTotalAmountDescThenDate());
-
-        System.out.println("\n=== 3. Сортування за identity (ASC і DESC) ===");
-        System.out.println("ASC: " + productRepo.findAllSortedByIdentity(SortOrder.ASC).stream().map(Product::getSku).toList());
-        System.out.println("DESC: " + productRepo.findAllSortedByIdentity(SortOrder.DESC).stream().map(Product::getSku).toList());
-
-        System.out.println("\n=== 4. TreeSet із компаратором по ціні ===");
-        Set<Product> byPrice = new TreeSet<>(Comparator.comparingDouble(Product::getPrice));
-        byPrice.add(Product.of("PROD-A", "Товар A", 1250.50));
-        byPrice.add(Product.of("PROD-B", "Товар B", 1250.50));
-        System.out.println("Додано 2 різних товари з ціною 1250.50, розмір TreeSet: " + byPrice.size());
-
-        System.out.println("\n=== 5. Пошук через Stream API ===");
-        System.out.println("Назва містить 'мишка': " + productRepo.findByTitleContains("мишка"));
-        System.out.println("Ціна 1000..4000: " + productRepo.findByPriceRange(1000.0, 4000.0));
-        System.out.println("Назва 'мишка' і ціна <= 2000 (limit 1): " + productRepo.findByTitleAndMaxPrice("мишка", 2000.0, 1));
-        System.out.println("Замовлення ivan@mail.com: " + orderRepo.findByCustomerEmail("ivan@mail.com"));
-        System.out.println("Замовлення за останні 2 дні: " + orderRepo.findByDateRange(today.minusDays(1), today));
-        System.out.println("Оплачені від 2000: " + orderRepo.findByStatusAndMinAmount(OrderStatus.PAID, 2000.0));
-        System.out.println("Унікальні email клієнтів: " + orderRepo.findDistinctCustomerEmails());
-
-        System.out.println("\n=== 6. Optional без isPresent() + get() ===");
-        String cheapTitle = productRepo.findFirstCheaperThan(100.0)
-                .map(Product::getTitle)
-                .orElse("Немає товарів дешевше 100.00");
-        System.out.println("Найдешевший до 100 грн: " + cheapTitle);
-        String missingOrderId = orderRepo.findFirstByStatus(OrderStatus.CANCELLED)
-                .map(Order::getOrderId)
-                .orElseGet(() -> "Скасованих замовлень немає");
-        System.out.println("Перше скасоване замовлення: " + missingOrderId);
-        orderRepo.findFirstByStatus(OrderStatus.PAID)
-                .ifPresent(o -> System.out.println("Знайдене оплачене замовлення: " + o.getOrderId()));
-
-        System.out.println("\n=== 7. Групування та агрегація ===");
-        System.out.println("Групи замовлень: " + orderRepo.groupByStatus());
-        System.out.println("Кількість за статусами: " + orderRepo.countByStatus());
-        System.out.println("Загальна вартість каталогу: " + StoreUtils.formatMoney(productRepo.totalCatalogPrice()));
-        System.out.println("Сумарна виручка замовлень: " + StoreUtils.formatMoney(orderRepo.totalRevenue()));
-
-        System.out.println("\n=== 8. Одноразовість стріму ===");
-        Stream<Product> stream = productRepo.streamAll();
-        System.out.println("Перше споживання стріму (count): " + stream.count());
+        System.out.println("=== 1. Читання конфігурації ===");
+        AppConfig config;
         try {
-            stream.forEach(p -> System.out.println(p.getSku()));
-        } catch (IllegalStateException e) {
-            log.error("Attempted to reuse consumed stream: {}", e.getMessage(), e);
-            System.out.println("Помилка повторного використання стріму: " + e.getMessage());
+            config = AppConfig.fromResource("app.properties");
+        } catch (IOException e) {
+            log.error("Cannot load app.properties: {}", e.getMessage(), e);
+            System.out.println("Помилка читання конфігурації: " + e.getMessage());
+            return;
+        }
+
+        Path productsPath = config.getRequiredPath("storage.products.file");
+        Path ordersPath = config.getRequiredPath("storage.orders.file");
+        Path brokenPath = config.getRequiredPath("storage.broken.file");
+        Path exportPath = config.getRequiredPath("storage.export.file");
+        System.out.println("Шлях товарів: " + productsPath);
+        System.out.println("Шлях замовлень: " + ordersPath);
+
+        ProductRepository productRepo = new ProductRepository();
+        OrderRepository orderRepo = new OrderRepository();
+        FileStorage<Product> productStorage = new FileStorage<>(Product.class);
+        FileStorage<Order> orderStorage = new FileStorage<>(Order.class);
+
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+
+            System.out.println("\n=== 2. Завантаження товарів (JSON) і замовлень (YAML) ===");
+            LoadResult productsResult = DataLoader.load(productsPath, productStorage, productRepo, validator);
+            printSummary("Товари", productsResult);
+
+            LoadResult ordersResult = DataLoader.load(ordersPath, orderStorage, orderRepo, validator);
+            printSummary("Замовлення", ordersResult);
+
+            System.out.println("\n=== 3. Відкинуті записи ===");
+            printRejected("Товари", productsResult);
+            printRejected("Замовлення", ordersResult);
+
+            System.out.println("\n=== 4. Спроба завантажити пошкоджений файл ===");
+            LoadResult brokenResult = DataLoader.load(brokenPath, productStorage, productRepo, validator);
+            printSummary("Пошкоджений файл", brokenResult);
+            printRejected("Пошкоджений файл", brokenResult);
+        }
+
+        System.out.println("\n=== 5. Зміна репозиторію і збереження в новий файл ===");
+        productRepo.removeByIdentity("PROD-102");
+        productRepo.addIfAbsent(Product.of("PROD-200", "Станція живлення EcoFlow", 18500.00));
+        try {
+            productStorage.save(exportPath, productRepo.findAll());
+            log.info("Saved {} products to {}", productRepo.size(), exportPath);
+            System.out.println("Збережено товарів у " + exportPath + ": " + productRepo.size());
+
+            System.out.println("\n=== 6. Повторне завантаження збереженого файлу ===");
+            List<Product> reloaded = productStorage.load(exportPath);
+            System.out.println("Повторно завантажено: " + reloaded.size());
+            System.out.println("Вміст збігається з репозиторієм: " + reloaded.equals(productRepo.findAll()));
+        } catch (IOException e) {
+            log.error("Failed to save or reload {}: {}", exportPath, e.getMessage(), e);
+            System.out.println("Помилка збереження або повторного читання: " + e.getMessage());
+        }
+    }
+
+    private static void printSummary(String label, LoadResult result) {
+        System.out.printf("%s -> прочитано: %d, додано: %d, відкинуто: %d%n",
+                label, result.totalRead(), result.added(), result.rejectedCount());
+    }
+
+    private static void printRejected(String label, LoadResult result) {
+        System.out.println(label + " (відкинуто " + result.rejectedCount() + "):");
+        for (String reason : result.rejected()) {
+            System.out.println(" - " + reason);
         }
     }
 }

@@ -1,5 +1,8 @@
 package ua.store;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ua.store.model.Customer;
@@ -12,6 +15,7 @@ import ua.store.util.StoreUtils;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,7 +26,7 @@ class StoreDomainTest {
     void shouldCreateValidEntities() {
         Customer customer = new Customer("  Ivan@MAIL.com ", "  Ivan  ", " +380501234567 ");
         Product product = Product.of("  prod-101 ", " Laptop ", 25000.0);
-        Order order = new Order("ORD-1", customer, LocalDate.now(), OrderStatus.NEW, 50000.0);
+        Order order = new Order("ORD-1001", customer, LocalDate.now(), OrderStatus.NEW, 50000.0);
         OrderItem item = new OrderItem(order, product, 2, 24000.0);
 
         assertEquals("ivan@mail.com", customer.email());
@@ -35,9 +39,9 @@ class StoreDomainTest {
     @Test
     @DisplayName("Should compute lineTotal and priceDifference accurately")
     void shouldComputeOrderItemMetrics() {
-        Customer customer = new Customer("user@test.com", "User", "123");
-        Product product = Product.of("SKU-1", "Mouse", 1200.0);
-        Order order = new Order("ORD-2", customer, LocalDate.now(), OrderStatus.PAID, 3000.0);
+        Customer customer = new Customer("user@test.com", "User", "+380501234567");
+        Product product = Product.of("PROD-101", "Mouse", 1200.0);
+        Order order = new Order("ORD-1002", customer, LocalDate.now(), OrderStatus.PAID, 3000.0);
         OrderItem item = new OrderItem(order, product, 3, 1000.0);
 
         assertEquals(3000.0, item.lineTotal(), 1e-6);
@@ -53,13 +57,19 @@ class StoreDomainTest {
     }
 
     @Test
-    @DisplayName("Should throw IllegalArgumentException on invalid customer or setter values")
+    @DisplayName("Should detect invalid entity constraints via Jakarta Validator and OrderItem setter")
     void shouldValidateEntityConstraints() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new Customer("  ", "Name", "123"));
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            Customer invalidCustomer = new Customer("  ", "Name", "+380501234567");
+            assertFalse(validator.validate(invalidCustomer).isEmpty());
+        }
 
-        Product product = Product.of("SKU-2", "Keyboard", 500.0);
-        assertThrows(IllegalArgumentException.class, () -> product.setPrice(-10.0));
-        assertEquals(500.0, product.getPrice(), 1e-6);
+        Customer customer = new Customer("user@test.com", "User", "+380501234567");
+        Product product = Product.of("PROD-102", "Keyboard", 500.0);
+        Order order = new Order("ORD-1003", customer, LocalDate.now(), OrderStatus.NEW, 500.0);
+        OrderItem item = new OrderItem(order, product, 2, 500.0);
+        assertThrows(IllegalArgumentException.class, () -> item.setQuantity(-1));
+        assertEquals(2, item.getQuantity());
     }
 }
