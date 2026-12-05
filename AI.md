@@ -3,10 +3,10 @@
 ## Якщо ви користувалися AI
 
 **Інструменти й промпти** (ключові — дослівно):
-Користувався ChatGPT. Промпт: `"допоможи з 3 лабою на java: checked InvalidDataException, читання data/products.csv через try-with-resources, SLF4J логування і тести на JUnit 5"`.
+Користувався ChatGPT. Промпт: `"допоможи з 4 лабою на java: GenericRepository<T> з IdentityExtractor, DuplicateIdentityException, тестами JUnit 5 і SearchBenchmark на 100000 елементів"`.
 
 **Що AI зробив неправильно або не так, як вимагає завдання, і як ви це помітили:**
-У `parseLine` AI написав `catch (NumberFormatException | IllegalArgumentException e)`, але це не скомпілювалося, бо `NumberFormatException` наслідує `IllegalArgumentException`. А ще в тестах він читав файл прямо з `data/products.csv` замість тимчасового файлу. Помітив це після перевірки компіляції і перечитування умови, де сказано не зав'язувати тести на папку `data/`.
+Спочатку AI в `findAll()` повернув `new ArrayList<>(storage.values())`, через що можна було змінити список, а в `findByIdentity` кидав виняток замість `Optional.empty()`. А ще в `SearchBenchmark` він брав `repo.findAll()` всередині циклу вимірювання і не робив прогін на прогрів, тому замірялося б копіювання списку. Помітив це, коли перечитував вимоги до `findAll`, `Optional` та бенчмарку.
 
 **Що виправили самостійно і чому:**
-У `parseLine` залишив один `catch (IllegalArgumentException e)` із передачею `cause` у `InvalidDataException`, а `multi-catch` переніс у `load` на `InvalidPathException | IOException | SecurityException`. Для тестів використав `@TempDir` у JUnit 5, щоб вони працювали автономно від `data/products.csv`, і налаштував три рівні логування через SLF4J/Logback.
+Зробив `findAll()` через `List.copyOf(storage.values())`, `findByIdentity` повертає `Optional`, додав wildcard `? extends T` у `addAll` та `copyAll`, а в `SearchBenchmark` виніс `findAll()` до замірів, додав прогрів і взяв медіану з 9 прогонів. Перевірив усі сценарії запуском `Main`, `SearchBenchmark` і 9 нових тестів для репозиторію.
