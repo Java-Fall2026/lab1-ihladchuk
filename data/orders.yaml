@@ -1,0 +1,128 @@
+- orderId: ORD-1001
+  customer:
+    email: ivan@mail.com
+    name: Іван Гладчук
+    phone: "+380501234567"
+  orderDate: "2026-10-12"
+  status: PAID
+  totalAmount: 32999.99
+- orderId: ORD-1002
+  customer:
+    email: olena@mail.com
+    name: Олена Коваль
+    phone: "+380631234567"
+  orderDate: "2026-10-15"
+  status: DELIVERED
+  totalAmount: 3499.00
+- orderId: ORD-1003
+  customer:
+    email: taras@mail.com
+    name: Тарас Мельник
+    phone: "+380671112233"
+  orderDate: "2026-10-18"
+  status: NEW
+  totalAmount: 0.00
+- orderId: BAD-ID
+  customer:
+    email: maria@mail.com
+    name: Марія Шевченко
+    phone: "+380991112233"
+  orderDate: "2026-10-20"
+  status: NEW
+  totalAmount: 1200.00
+- orderId: ORD-1004
+  customer:
+    email: andriy@mail.com
+    name: Андрій Бондар
+    phone: "+380502223344"
+  orderDate: "2026-10-21"
+  status: SHIPPED
+  totalAmount: 4199.50
+- orderId: ORD-1005
+  customer:
+    email: not-an-email
+    name: Дмитро Ткаченко
+    phone: "+380632223344"
+  orderDate: "2026-10-22"
+  status: PAID
+  totalAmount: 12499.00
+- orderId: ORD-1006
+  customer:
+    email: sofia@mail.com
+    name: Софія Савченко
+    phone: "+380931112233"
+  orderDate: "2026-10-25"
+  status: CANCELLED
+  totalAmount: 0.00
+- orderId: ORD-1007
+  customer:
+    email: maxim@mail.com
+    name: Максим Кравчук
+    phone: "+380661112233"
+  orderDate: "2099-05-01"
+  status: PAID
+  totalAmount: 13999.00
+- orderId: ORD-1008
+  customer:
+    email: iryna@mail.com
+    name: Ірина Поліщук
+    phone: "+380971112233"
+  orderDate: "2026-10-28"
+  status: DELIVERED
+  totalAmount: 2890.00
+- orderId: ORD-1009
+  customer:
+    email: oleh@mail.com
+    name: Олег Романюк
+    phone: "+380503334455"
+  orderDate: "2026-11-01"
+  status: PAID
+  totalAmount: 0.00
+- orderId: ORD-1010
+  customer:
+    email: yulia@mail.com
+    name: Юлія Лисенко
+    phone: "+380681112233"
+  orderDate: "2026-11-02"
+  status: SHIPPED
+  totalAmount: 3550.00
+- orderId: ORD-1011
+  customer:
+    email: bogdan@mail.com
+    name: Богдан Сидоренко
+    phone: "+380731112233"
+  orderDate: "2026-11-05"
+  status: PAID
+  totalAmount: 2750.00
+- orderId: ORD-1001
+  customer:
+    email: ivan@mail.com
+    name: Іван Гладчук
+    phone: "+380501234567"
+  orderDate: "2026-10-12"
+  status: PAID
+  totalAmount: 32999.99
+- orderId: ORD-1012
+  customer:
+    email: natalia@mail.com
+    name: Наталія Гнатюк
+    phone: "+380951112233"
+  orderDate: "2026-11-10"
+  status: DELIVERED
+  totalAmount: 620.00
+- orderId: ORD-1013
+  customer:
+    email: viktor@mail.com
+    name: Віктор Мороз
+    phone: "+380961112233"
+  orderDate: "2026-11-12"
+  status: PAID
+  totalAmount: 340.00
+- orderId: ORD-1014
+  customer:
+    email: anna@mail.com
+    name: Анна Козлова
+    phone: "+380981112233"
+  orderDate: "2026-11-15"
+  status: NEW
+  totalAmount: 890.00

@@ -1,0 +1,18 @@
+[
+  { "sku": "PROD-101", "title": "Ноутбук Lenovo ThinkPad", "price": 32999.99 },
+  { "sku": "PROD-102", "title": "Мишка Logitech MX Master", "price": 3499.00 },
+  { "sku": "PROD-103", "title": "Клавіатура Keychron K2", "price": 4199.50 },
+  { "sku": "PROD-104", "title": "Монітор Dell 27", "price": 12499.00 },
+  { "sku": "PROD-105", "title": "Навушники Sony WH-1000XM5", "price": 13999.00 },
+  { "sku": "PROD-106", "title": "Вебкамера Logitech C920", "price": 2890.00 },
+  { "sku": "PROD-107", "title": "SSD Samsung 1TB", "price": 3550.00 },
+  { "sku": "BAD-1", "title": "Невірний артикул", "price": 500.00 },
+  { "sku": "PROD-108", "title": "Роутер ASUS AX55", "price": 2750.00 },
+  { "sku": "PROD-109", "title": "A", "price": 450.00 },
+  { "sku": "PROD-110", "title": "Флешка Kingston 128GB", "price": 620.00 },
+  { "sku": "PROD-111", "title": "Павербанк Baseus", "price": -250.00 },
+  { "sku": "PROD-112", "title": "Кабель USB-C Baseus", "price": 340.00 },
+  { "sku": "PROD-113", "title": "Підставка під ноутбук", "price": 890.00 },
+  { "sku": "PROD-101", "title": "Ноутбук Lenovo (дублікат)", "price": 31000.00 },
+  { "sku": "PROD-114", "title": "Мікрофон HyperX SoloCast", "price": 2390.00 }
+]

@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.store.exception.InvalidDataException;
 import ua.store.model.Product;
+import ua.store.util.StoreUtils;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -32,8 +33,10 @@ public final class ProductLoader {
                     "Line " + lineNumber + ": expected 3 columns, got " + parts.length);
         }
         try {
-            double price = Double.parseDouble(parts[2].trim());
-            return Product.of(parts[0], parts[1], price);
+            String sku = StoreUtils.normalizeSku(parts[0]);
+            String title = StoreUtils.requireNotBlank(parts[1], "Product title");
+            double price = StoreUtils.requirePositive(Double.parseDouble(parts[2].trim()), "Product price");
+            return Product.of(sku, title, price);
         } catch (IllegalArgumentException e) {
             throw new InvalidDataException(
                     "Line " + lineNumber + ": invalid product data - " + e.getMessage(), e);

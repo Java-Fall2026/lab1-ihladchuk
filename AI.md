@@ -3,10 +3,10 @@
 ## Якщо ви користувалися AI
 
 **Інструменти й промпти** (ключові — дослівно):
-Користувався ChatGPT. Промпт: `"допоможи з 5 лабою: спадкоємці ProductRepository і OrderRepository від GenericRepository, Comparable, SortOrder, пошук і групування через Stream API"`.
+Користувався ChatGPT. Промпт: `"допоможи з 6 лабою: FileStorage для JSON і YAML через Jackson, Jakarta Validation анотації, власна перехресна анотація на Order і DataLoader з LoadResult"`.
 
 **Що AI зробив неправильно або не так, як вимагає завдання, і як ви це помітили:**
-Спочатку AI в `Product.compareTo` віднімав ціни через `(int) (this.price - other.price)`, що небезпечно на дробових значеннях і порушувало узгодженість з `equals`, а в `GenericRepository` відкрив `storage` як `protected`, замість додати публічний метод `streamAll()`. Також у `Main` він розпаковував `Optional` через `isPresent()` і `get()`. Помітив це під час звірки з вимогами та чеклістом ЛР5.
+Спочатку AI залишив ручні `IllegalArgumentException` у конструкторах `Customer` і `Product`, через що при читанні файлу з помилковими записами Jackson падав на першому ж битому елементі й не доходив до `Validator`. Також він не додав `@Valid` на поле `customer` в `Order`, тому помилковий email клієнта в YAML не перевірявся. Помітив це під час запуску на `data/products.json` і `data/orders.yaml`.
 
 **Що виправили самостійно і чому:**
-Залишив поля `GenericRepository` приватними й додав `streamAll()`, `findAllSorted` і `findAllSortedByIdentity(SortOrder)`. У `Product` і `Order` реалізував `Comparable` узгоджено з `equals`, порівняння дробових цін зробив через `Double.compare`/`comparingDouble`, а в `Main` замінив `isPresent() + get()` на `map`, `orElse`, `orElseGet` і `ifPresent`, після чого прогнав усі 12 нових тестів.
+Прибрав ручні перевірки з конструкторів і сеттерів `Customer`, `Product` та `Order`, залишивши лише null-safe нормалізацію, додав `@JsonCreator` і `@Valid`, а також переніс усі правила в стандартні анотації та власну `@ValidOrderState`. Написав `DataLoader`, який не падає на `broken.json` і збирає всі порушення запису в `LoadResult`, та перевірив усе тестами з `@TempDir`.
