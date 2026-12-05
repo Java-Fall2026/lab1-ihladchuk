@@ -5,10 +5,12 @@ import org.slf4j.LoggerFactory;
 import ua.store.exception.DuplicateIdentityException;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public class GenericRepository<T> {
 
@@ -93,6 +95,36 @@ public class GenericRepository<T> {
 
     public List<T> findAll() {
         return List.copyOf(storage.values());
+    }
+
+    public Stream<T> streamAll() {
+        return List.copyOf(storage.values()).stream();
+    }
+
+    public List<T> findAllSorted(Comparator<T> comparator) {
+        if (comparator == null) {
+            log.error("Cannot sort {} items: comparator must not be null", type.getSimpleName());
+            throw new IllegalArgumentException("Comparator must not be null");
+        }
+        return storage.values().stream()
+                .sorted(comparator)
+                .toList();
+    }
+
+    public List<T> findAllSortedByIdentity(SortOrder order) {
+        if (order == null) {
+            log.error("Cannot sort {} items by identity: order must not be null", type.getSimpleName());
+            throw new IllegalArgumentException("SortOrder must not be null");
+        }
+        Comparator<String> keyComparator = order == SortOrder.ASC
+                ? Comparator.naturalOrder()
+                : Comparator.reverseOrder();
+        List<T> result = storage.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(keyComparator))
+                .map(Map.Entry::getValue)
+                .toList();
+        log.info("Sorted {} {} items by identity ({})", result.size(), type.getSimpleName(), order);
+        return result;
     }
 
     public int size() {

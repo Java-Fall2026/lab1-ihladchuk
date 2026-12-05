@@ -3,9 +3,13 @@ package ua.store.model;
 import ua.store.util.StoreUtils;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Objects;
 
-public class Order {
+public class Order implements Comparable<Order> {
+
+    private static final Comparator<Order> NATURAL_ORDER =
+            Comparator.comparing(Order::getOrderDate).thenComparing(Order::getOrderId);
 
     private final String orderId;
     private final Customer customer;
@@ -47,6 +51,11 @@ public class Order {
 
     public final void setTotalAmount(double totalAmount) {
         this.totalAmount = StoreUtils.requireNonNegative(totalAmount, "Order total amount");
+    }
+
+    @Override
+    public int compareTo(Order other) {
+        return NATURAL_ORDER.compare(this, other);
     }
 
     @Override
