@@ -1,0 +1,134 @@
+@host = http://localhost:8080
+
+### Get all products (200)
+GET {{host}}/api/products
+
+### Filter, sort and paginate products (200)
+GET {{host}}/api/products?minPrice=1000&maxPrice=15000&sort=price&order=DESC&limit=3&offset=0
+
+### Get products stats (200)
+GET {{host}}/api/products/stats
+
+### Get product by SKU (200)
+GET {{host}}/api/products/PROD-101
+
+### Create product with Ukrainian title (201)
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "PROD-301",
+  "title": "Графічний планшет Wacom",
+  "price": 5499.00
+}
+
+### Update product (200)
+PUT {{host}}/api/products/PROD-301
+Content-Type: application/json
+
+{
+  "sku": "PROD-301",
+  "title": "Графічний планшет Wacom Intuos",
+  "price": 5999.00
+}
+
+### Delete product (204)
+DELETE {{host}}/api/products/PROD-301
+
+### Get all orders (200)
+GET {{host}}/api/orders
+
+### Filter and sort orders (200)
+GET {{host}}/api/orders?status=PAID&minAmount=1000&sort=totalAmount&order=DESC
+
+### Get orders stats (200)
+GET {{host}}/api/orders/stats
+
+### Get order by ID (200)
+GET {{host}}/api/orders/ORD-1001
+
+### Create valid order (201)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "orderId": "ORD-3001",
+  "customer": {
+    "email": "petro@mail.com",
+    "name": "Петро Іваненко",
+    "phone": "+380501112233"
+  },
+  "orderDate": "2026-11-20",
+  "status": "PAID",
+  "totalAmount": 2500.00
+}
+
+### 400 - Validation error (including ValidOrderState)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "orderId": "BAD",
+  "customer": {
+    "email": "wrong-email",
+    "name": "A",
+    "phone": "123"
+  },
+  "orderDate": "2099-01-01",
+  "status": "PAID",
+  "totalAmount": 0.0
+}
+
+### 400 - Broken JSON
+POST {{host}}/api/products
+Content-Type: application/json
+
+{ "sku": "PROD-500", "title":
+
+### 400 - Invalid query parameters
+GET {{host}}/api/products?sort=unknown&order=SIDEWAYS&limit=-5
+
+### 400 - PUT path and body mismatch
+PUT {{host}}/api/products/PROD-101
+Content-Type: application/json
+
+{
+  "sku": "PROD-999",
+  "title": "Несумісний артикул",
+  "price": 100.0
+}
+
+### 404 - Missing product
+GET {{host}}/api/products/PROD-9999
+
+### 404 - Unknown route
+GET {{host}}/api/unknown
+
+### 405 - Method not allowed on collection/item
+DELETE {{host}}/api/products
+
+### 405 - POST on item URL
+POST {{host}}/api/products/PROD-101
+Content-Type: application/json
+
+{
+  "sku": "PROD-101",
+  "title": "Товар",
+  "price": 100.0
+}
+
+### 409 - Duplicate identity
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "PROD-101",
+  "title": "Дублікат ноутбука",
+  "price": 30000.0
+}
+
+### 415 - Unsupported Content-Type
+POST {{host}}/api/products
+Content-Type: text/plain
+
+PROD-400,Test,100.0

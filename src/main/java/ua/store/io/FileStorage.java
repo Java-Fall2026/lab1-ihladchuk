@@ -2,9 +2,6 @@ package ua.store.io;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -25,8 +22,8 @@ public class FileStorage<T> {
             throw new IllegalArgumentException("Storage type must not be null");
         }
         this.type = type;
-        this.jsonMapper = configureMapper(new ObjectMapper());
-        this.yamlMapper = configureMapper(new ObjectMapper(new YAMLFactory()));
+        this.jsonMapper = ObjectMapperFactory.createJsonMapper();
+        this.yamlMapper = ObjectMapperFactory.createYamlMapper();
     }
 
     public List<T> load(Path file) throws IOException {
@@ -56,12 +53,5 @@ public class FileStorage<T> {
             case JSON -> jsonMapper;
             case YAML -> yamlMapper;
         };
-    }
-
-    private static ObjectMapper configureMapper(ObjectMapper mapper) {
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        return mapper;
     }
 }
