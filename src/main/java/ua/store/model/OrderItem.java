@@ -1,11 +1,10 @@
 package ua.store.model;
 
-import ua.common.BaseEntity;
 import ua.store.util.StoreUtils;
 
 import java.util.Objects;
 
-public class OrderItem extends BaseEntity {
+public class OrderItem {
 
     private final Order order;
     private final Product product;
@@ -13,7 +12,6 @@ public class OrderItem extends BaseEntity {
     private final double unitPrice;
 
     public OrderItem(Order order, Product product, int quantity, double unitPrice) {
-        super();
         this.order = StoreUtils.requireNotNull(order, "Order");
         this.product = StoreUtils.requireNotNull(product, "Product");
         setQuantity(quantity);
@@ -73,7 +71,6 @@ public class OrderItem extends BaseEntity {
                 ", productSku='" + product.getSku() + '\'' +
                 ", quantity=" + quantity +
                 ", unitPrice=" + StoreUtils.formatMoney(unitPrice) +
-                ", createdAt=" + createdAt +
                 '}';
     }
 }

@@ -1,6 +1,7 @@
 package ua.store.util;
 
 import ua.store.model.OrderItem;
+import ua.store.model.OrderStatus;
 
 import java.time.LocalDate;
 
@@ -26,12 +27,6 @@ public final class StoreUtils {
     public static String normalizeSku(String sku) {
         ValidationHelper.requireNotBlank(sku, "SKU");
         return FormatHelper.normalizeUpper(sku);
-    }
-
-    public static String normalizeOrderStatus(String status) {
-        ValidationHelper.requireNotBlank(status, "Order status");
-        String upper = FormatHelper.normalizeUpper(status);
-        return ValidationHelper.requireAllowedValue(upper, ValidationHelper.ALLOWED_STATUSES, "Order status");
     }
 
     public static double requirePositive(double value, String fieldName) {
@@ -67,5 +62,25 @@ public final class StoreUtils {
     public static double priceDifference(OrderItem item) {
         ValidationHelper.requireNotNull(item, "OrderItem");
         return item.getUnitPrice() - item.getProduct().getPrice();
+    }
+
+    public static String availableAction(OrderStatus status) {
+        ValidationHelper.requireNotNull(status, "Order status");
+        return switch (status) {
+            case NEW -> "Очікує оплати (можна скасувати)";
+            case PAID -> "Готується до відправки (можна скасувати)";
+            case SHIPPED -> "У дорозі (відстеження доставки)";
+            case DELIVERED -> "Замовлення завершено";
+            case CANCELLED -> "Замовлення скасовано";
+        };
+    }
+
+    public static String priceChangeNote(OrderItem item) {
+        double diff = priceDifference(item);
+        return switch (Double.compare(diff, 0.0)) {
+            case -1 -> "Товар подорожчав на " + FormatHelper.formatMoney(-diff);
+            case 1 -> "Товар подешевшав на " + FormatHelper.formatMoney(diff);
+            default -> "Ціна товару не змінилась";
+        };
     }
 }

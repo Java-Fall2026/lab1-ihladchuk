@@ -1,21 +1,19 @@
 package ua.store.model;
 
-import ua.common.BaseEntity;
 import ua.store.util.StoreUtils;
 
 import java.time.LocalDate;
 import java.util.Objects;
 
-public class Order extends BaseEntity {
+public class Order {
 
     private final String orderId;
     private final Customer customer;
     private final LocalDate orderDate;
-    private String status;
+    private OrderStatus status;
     private double totalAmount;
 
-    public Order(String orderId, Customer customer, LocalDate orderDate, String status, double totalAmount) {
-        super();
+    public Order(String orderId, Customer customer, LocalDate orderDate, OrderStatus status, double totalAmount) {
         this.orderId = StoreUtils.requireNotBlank(orderId, "Order ID");
         this.customer = StoreUtils.requireNotNull(customer, "Customer");
         this.orderDate = StoreUtils.requireNotInFuture(orderDate, "Order date");
@@ -35,12 +33,12 @@ public class Order extends BaseEntity {
         return orderDate;
     }
 
-    public String getStatus() {
+    public OrderStatus getStatus() {
         return status;
     }
 
-    public final void setStatus(String status) {
-        this.status = StoreUtils.normalizeOrderStatus(status);
+    public final void setStatus(OrderStatus status) {
+        this.status = StoreUtils.requireNotNull(status, "Order status");
     }
 
     public double getTotalAmount() {
@@ -72,11 +70,10 @@ public class Order extends BaseEntity {
     public String toString() {
         return "Order{" +
                 "orderId='" + orderId + '\'' +
-                ", customerEmail='" + customer.getEmail() + '\'' +
+                ", customerEmail='" + customer.email() + '\'' +
                 ", orderDate=" + orderDate +
-                ", status='" + status + '\'' +
+                ", status=" + status +
                 ", totalAmount=" + StoreUtils.formatMoney(totalAmount) +
-                ", createdAt=" + createdAt +
                 '}';
     }
 }
