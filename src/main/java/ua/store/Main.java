@@ -1,5 +1,8 @@
 package ua.store;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ua.store.io.ProductLoader;
 import ua.store.model.Customer;
 import ua.store.model.Order;
 import ua.store.model.OrderItem;
@@ -8,52 +11,47 @@ import ua.store.model.Product;
 import ua.store.util.StoreUtils;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public class Main {
 
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
     public static void main(String[] args) {
-        System.out.println("=== 1. Record Customer та його компоненти ===");
-        Customer customer = new Customer("  Ivan@MAIL.com ", "  Іван Гладчук  ", " +380501234567 ");
-        System.out.println("email: " + customer.email());
-        System.out.println("name: " + customer.name());
-        System.out.println("phone: " + customer.phone());
+        log.info("Starting online store application");
 
-        System.out.println("\n=== 2. Enum OrderStatus ===");
-        for (OrderStatus status : OrderStatus.values()) {
-            System.out.println(status + " -> " + status.getDescription());
-        }
-        try {
-            OrderStatus.valueOf("UNKNOWN");
-        } catch (IllegalArgumentException e) {
-            System.out.println("valueOf(\"UNKNOWN\") помилка: " + e.getMessage());
+        System.out.println("=== 1. Читання CSV-файлу з коректними та некоректними рядками ===");
+        List<Product> products = ProductLoader.load("data/products.csv");
+        System.out.println("Завантажено коректних товарів: " + products.size());
+        for (Product product : products) {
+            System.out.println(" - " + product);
         }
 
-        System.out.println("\n=== 3. Switch-вирази в StoreUtils ===");
-        Product laptop = Product.of("  prod-1092 ", "Ноутбук ThinkPad", 32999.99);
-        Order order = new Order("ORD-1001", customer, LocalDate.now(), OrderStatus.PAID, 63000.00);
-        OrderItem item = new OrderItem(order, laptop, 2, 31500.00);
+        System.out.println("\n=== 2. Спроба прочитати відсутній файл ===");
+        List<Product> missing = ProductLoader.load("data/missing.csv");
+        System.out.println("Програма продовжила роботу, завантажено з відсутнього файлу: " + missing.size());
 
-        System.out.println("Дія для статусу " + order.getStatus() + ": " + StoreUtils.availableAction(order.getStatus()));
-        System.out.println("Статус ціни (до зміни): " + StoreUtils.priceChangeNote(item));
-        laptop.setPrice(30000.00);
-        System.out.println("Статус ціни (після зниження): " + StoreUtils.priceChangeNote(item));
+        System.out.println("\n=== 3. Некоректне значення в сеттері та обробка винятку ===");
+        if (!products.isEmpty()) {
+            Product first = products.get(0);
+            System.out.println("Початкова ціна товару " + first.getSku() + ": " + StoreUtils.formatMoney(first.getPrice()));
+            try {
+                first.setPrice(-100.0);
+            } catch (IllegalArgumentException e) {
+                log.warn("Failed to update price for {}: {}", first.getSku(), e.getMessage());
+                System.out.println("Оброблено помилку сеттера: " + e.getMessage());
+            }
+            System.out.println("Ціна після спроби: " + StoreUtils.formatMoney(first.getPrice()));
 
-        System.out.println("\n=== 4. Невалідний record у компактному конструкторі ===");
-        try {
-            new Customer("   ", "Марія", "+380671112233");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Помилка створення Customer: " + e.getMessage());
+            Customer customer = new Customer("ivan@mail.com", "Іван", "+380501234567");
+            Order order = new Order("ORD-3001", customer, LocalDate.now(), OrderStatus.NEW, first.getPrice());
+            OrderItem item = new OrderItem(order, first, 2, first.getPrice());
+            System.out.println("Сума позиції: " + StoreUtils.formatMoney(item.lineTotal()));
         }
 
-        System.out.println("\n=== 5. equals і hashCode для record ===");
-        Customer sameCustomer = new Customer("ivan@mail.com", "Іван Гладчук", "+380501234567");
-        System.out.println("equals: " + customer.equals(sameCustomer));
-        System.out.println("hashCode рівні: " + (customer.hashCode() == sameCustomer.hashCode()));
-
-        System.out.println("\n=== 6. Згенерований toString() для record та інших сутностей ===");
-        System.out.println(customer);
-        System.out.println(laptop);
-        System.out.println(order);
-        System.out.println(item);
+        System.out.println("\n=== 4. Перевірка трьох рівнів логування ===");
+        log.info("Demo INFO level message");
+        log.warn("Demo WARN level message");
+        log.error("Demo ERROR level message");
     }
 }
