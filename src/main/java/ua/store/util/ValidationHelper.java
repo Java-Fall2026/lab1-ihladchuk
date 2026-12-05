@@ -1,14 +1,11 @@
 package ua.store.util;
 
 import java.time.LocalDate;
-import java.util.List;
 
 final class ValidationHelper {
 
     static final int MIN_QUANTITY = 1;
     static final int MAX_QUANTITY = 1000;
-    static final List<String> ALLOWED_STATUSES =
-            List.of("NEW", "PAID", "SHIPPED", "DELIVERED", "CANCELLED");
 
     private ValidationHelper() {
     }
@@ -55,14 +52,5 @@ final class ValidationHelper {
             throw new IllegalArgumentException(fieldName + " must not be in the future, got: " + date);
         }
         return date;
-    }
-
-    static String requireAllowedValue(String value, List<String> allowed, String fieldName) {
-        requireNotBlank(value, fieldName);
-        if (!allowed.contains(value)) {
-            throw new IllegalArgumentException(
-                    fieldName + " must be one of " + allowed + ", got: " + value);
-        }
-        return value;
     }
 }

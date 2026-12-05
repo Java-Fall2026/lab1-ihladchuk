@@ -1,18 +1,16 @@
 package ua.store.model;
 
-import ua.common.BaseEntity;
 import ua.store.util.StoreUtils;
 
 import java.util.Objects;
 
-public class Product extends BaseEntity {
+public class Product {
 
     private final String sku;
     private final String title;
     private double price;
 
     private Product(String sku, String title, double price) {
-        super();
         this.sku = StoreUtils.normalizeSku(sku);
         this.title = StoreUtils.requireNotBlank(title, "Product title");
         setPrice(price);
@@ -61,7 +59,6 @@ public class Product extends BaseEntity {
                 "sku='" + sku + '\'' +
                 ", title='" + title + '\'' +
                 ", price=" + StoreUtils.formatMoney(price) +
-                ", createdAt=" + createdAt +
                 '}';
     }
 }
