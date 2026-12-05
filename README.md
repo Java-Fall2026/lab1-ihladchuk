@@ -72,4 +72,32 @@ application {
 
 Оскільки Jackson створює об'єкти під час десеріалізації з JSON і YAML напряму через конструктор або фабричний метод, ручні винятки `IllegalArgumentException` у конструкторах і сеттерах `Customer`, `Product` та `Order` було прибрано — інакше перший же некоректний запис у файлі переривав би читання всього списку ще до етапу валідації. У конструкторах залишилась лише безпечна нормалізація рядків (`trim` і приведення регістру за умови `!= null`), а всі обмеження значень перенесено в анотації Jakarta Validation (`@NotBlank`, `@Pattern`, `@Size`, `@Positive`, `@Email`, `@PastOrPresent`, `@ValidOrderState`). Завдяки цьому `FileStorage` спочатку зчитує всі записи, а `DataLoader` через `Validator` збирає всі порушення кожного запису й відбраковує лише проблемні об'єкти.
 
+## REST API (ЛР7)
+
+| Метод | Шлях | Параметри | Коди статусів |
+|---|---|---|---|
+| `GET` | `/api/products` | `title`, `minPrice`, `maxPrice`, `sort`, `order`, `limit`, `offset` | 200, 400 |
+| `GET` | `/api/products/stats` | — | 200 |
+| `GET` | `/api/products/{sku}` | — | 200, 404 |
+| `POST` | `/api/products` | JSON тіло `Product` | 201, 400, 409, 415 |
+| `PUT` | `/api/products/{sku}` | JSON тіло `Product` | 200, 400, 404, 415 |
+| `DELETE` | `/api/products/{sku}` | — | 204, 404 |
+| `GET` | `/api/orders` | `customerEmail`, `status`, `minAmount`, `fromDate`, `toDate`, `sort`, `order`, `limit`, `offset` | 200, 400 |
+| `GET` | `/api/orders/stats` | — | 200 |
+| `GET` | `/api/orders/{orderId}` | — | 200, 404 |
+| `POST` | `/api/orders` | JSON тіло `Order` | 201, 400, 409, 415 |
+| `PUT` | `/api/orders/{orderId}` | JSON тіло `Order` | 200, 400, 404, 415 |
+| `DELETE` | `/api/orders/{orderId}` | — | 204, 404 |
+
+Непідтримувані методи повертають `405`, невідомі шляхи (наприклад `/api/unknown`) — `404` у форматі `ApiError`.
+
+### Рішення щодо невідомих полів і параметрів
+
+Невідомі поля в JSON-тілі (`DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES`) і невідомі query-параметри відхиляються зі статусом `400 Bad Request`, а не ігноруються мовчки. Це дозволяє клієнту одразу виявити одруківку в назві поля чи параметра замість отримання неочікуваного результату.
+
+### Паралельні запити в репозиторії
+
+У `GenericRepository` внутрішнє сховище переведено на `ConcurrentHashMap`, а додавання, заміна та видалення виконуються атомарними операціями `putIfAbsent`, `replace` і `remove`. Звичайна перевірка «чи є ключ» і подальший запис двома окремими кроками (`containsKey` + `put`) у багатопотоковому середовищі спричиняє стан гонитви, через який два одночасні `POST` могли б обидва пройти перевірку й повернути `201`. Завдяки `putIfAbsent` лише один потік записує новий об'єкт і повертає `201`, а всі інші одразу отримують `DuplicateIdentityException` (`409`).
+
+
 

@@ -3,10 +3,10 @@
 ## Якщо ви користувалися AI
 
 **Інструменти й промпти** (ключові — дослівно):
-Користувався ChatGPT. Промпт: `"допоможи з 6 лабою: FileStorage для JSON і YAML через Jackson, Jakarta Validation анотації, власна перехресна анотація на Order і DataLoader з LoadResult"`.
+Користувався ChatGPT. Промпт: `"допоможи з 7 лабою: Jetty 12 ApiServer, ProductServlet і OrderServlet, JsonSupport, ErrorHandlingFilter з ApiError, фільтр логування і потокобезпечний GenericRepository"`.
 
 **Що AI зробив неправильно або не так, як вимагає завдання, і як ви це помітили:**
-Спочатку AI залишив ручні `IllegalArgumentException` у конструкторах `Customer` і `Product`, через що при читанні файлу з помилковими записами Jackson падав на першому ж битому елементі й не доходив до `Validator`. Також він не додав `@Valid` на поле `customer` в `Order`, тому помилковий email клієнта в YAML не перевірявся. Помітив це під час запуску на `data/products.json` і `data/orders.yaml`.
+Спочатку AI поставив `ErrorHandlingFilter` перед `RequestLoggingFilter`, через що фільтр логування не бачив статус 500 при непередбачених помилках, а для 404 на `/api/unknown` залишав стандартну HTML-сторінку Jetty. Також у `GenericRepository.add` він робив окремі `containsKey` і `put`, що ламалося при паралельних `POST`. Помітив це під час аналізу порядку фільтрів та перевірки умови щодо багатопотоковості.
 
 **Що виправили самостійно і чому:**
-Прибрав ручні перевірки з конструкторів і сеттерів `Customer`, `Product` та `Order`, залишивши лише null-safe нормалізацію, додав `@JsonCreator` і `@Valid`, а також переніс усі правила в стандартні анотації та власну `@ValidOrderState`. Написав `DataLoader`, який не падає на `broken.json` і збирає всі порушення запису в `LoadResult`, та перевірив усе тестами з `@TempDir`.
+Поставив `RequestLoggingFilter` першим, додав `NotFoundServlet` на `/` для повернення `ApiError` 404 у JSON, перевів `GenericRepository` на `ConcurrentHashMap` з атомарними `putIfAbsent` та `replace`, додав shutdown hook у `Main` і написав 14 інтеграційних тестів у `Lab7ApiTest`.

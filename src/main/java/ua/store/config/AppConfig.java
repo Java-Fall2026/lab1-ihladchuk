@@ -42,4 +42,13 @@ public class AppConfig {
     public Path getRequiredPath(String key) {
         return Path.of(getRequiredProperty(key));
     }
+
+    public int getRequiredInt(String key) {
+        String value = getRequiredProperty(key);
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Configuration key '" + key + "' must be an integer, got: " + value, e);
+        }
+    }
 }

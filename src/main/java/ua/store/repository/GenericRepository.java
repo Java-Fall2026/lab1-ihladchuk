@@ -4,12 +4,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.store.exception.DuplicateIdentityException;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class GenericRepository<T> {
@@ -18,7 +19,7 @@ public class GenericRepository<T> {
 
     private final Class<T> type;
     private final IdentityExtractor<T> extractor;
-    private final Map<String, T> storage = new LinkedHashMap<>();
+    private final Map<String, T> storage = new ConcurrentHashMap<>();
 
     public GenericRepository(Class<T> type, IdentityExtractor<T> extractor) {
         if (type == null || extractor == null) {
@@ -31,24 +32,36 @@ public class GenericRepository<T> {
 
     public void add(T item) {
         String identity = extractValidIdentity(item);
-        if (storage.containsKey(identity)) {
+        if (storage.putIfAbsent(identity, item) != null) {
             log.warn("Duplicate {} rejected: '{}'", type.getSimpleName(), identity);
             throw new DuplicateIdentityException(
                     type.getSimpleName() + " with identity '" + identity + "' already exists");
         }
-        storage.put(identity, item);
         log.info("Added {} with identity '{}'", type.getSimpleName(), identity);
     }
 
     public boolean addIfAbsent(T item) {
         String identity = extractValidIdentity(item);
-        if (storage.containsKey(identity)) {
+        if (storage.putIfAbsent(identity, item) != null) {
             log.warn("Duplicate {} ignored in addIfAbsent: '{}'", type.getSimpleName(), identity);
             return false;
         }
-        storage.put(identity, item);
         log.info("Added {} with identity '{}'", type.getSimpleName(), identity);
         return true;
+    }
+
+    public boolean replace(T item) {
+        String identity = extractValidIdentity(item);
+        if (storage.replace(identity, item) == null) {
+            log.warn("{} with identity '{}' not found for replacement", type.getSimpleName(), identity);
+            return false;
+        }
+        log.info("Replaced {} with identity '{}'", type.getSimpleName(), identity);
+        return true;
+    }
+
+    public String identityOf(T item) {
+        return extractValidIdentity(item);
     }
 
     public void addAll(Collection<? extends T> items) {
@@ -94,11 +107,11 @@ public class GenericRepository<T> {
     }
 
     public List<T> findAll() {
-        return List.copyOf(storage.values());
+        return List.copyOf(new ArrayList<>(storage.values()));
     }
 
     public Stream<T> streamAll() {
-        return List.copyOf(storage.values()).stream();
+        return findAll().stream();
     }
 
     public List<T> findAllSorted(Comparator<T> comparator) {
@@ -106,7 +119,7 @@ public class GenericRepository<T> {
             log.error("Cannot sort {} items: comparator must not be null", type.getSimpleName());
             throw new IllegalArgumentException("Comparator must not be null");
         }
-        return storage.values().stream()
+        return streamAll()
                 .sorted(comparator)
                 .toList();
     }
@@ -119,7 +132,7 @@ public class GenericRepository<T> {
         Comparator<String> keyComparator = order == SortOrder.ASC
                 ? Comparator.naturalOrder()
                 : Comparator.reverseOrder();
-        List<T> result = storage.entrySet().stream()
+        List<T> result = List.copyOf(new ArrayList<>(storage.entrySet())).stream()
                 .sorted(Map.Entry.comparingByKey(keyComparator))
                 .map(Map.Entry::getValue)
                 .toList();
